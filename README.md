@@ -13,14 +13,14 @@ Use an Apple Silicon Mac running macOS 26 or later with [Homebrew](https://brew.
    ```sh
    git clone https://github.com/FernoArcade/OutRun-Online-Arcade-macOS.git
    cd OutRun-Online-Arcade-macOS
-   ./Build-Mac.command
+   bash Build-Mac.command
    ```
 
 2. Choose your unpacked Xbox package in the file picker. Look inside the `58410968/000D0000` folder for a file with a long hexadecimal name. Keep the original package intact.
 3. Wait for the build to finish. The script installs missing Homebrew dependencies (LLVM, CMake, Ninja, MoltenVK and the Vulkan loader), fetches pinned source revisions, applies the patches and compiles locally.
 4. Open `out/mac-app/OutRun.app` from Finder. Keep it in a writable folder. The app is locally built and has no Apple notarization.
 
-**Keep the built app private.** It contains your game files, and saves and settings live inside it. Back it up before replacing it. To retry an interrupted build, run `./Build-Mac.command` again. It reuses the extracted files and stops if an app already exists.
+**Keep the built app private.** It contains your game files, and saves and settings live inside it. Back it up before replacing it. To retry an interrupted build, run `bash Build-Mac.command` again. It reuses the extracted files and stops if an app already exists.
 
 ## Playing on M1
 
