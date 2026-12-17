@@ -76,6 +76,8 @@ Game:
 
 ## Build
 
+Run [Build-Mac.command](../Build-Mac.command) from the repository root for the guided build, including both renderer dependencies. The following commands are for manual builds with dependencies and SDK patches already prepared.
+
 ```
 brew install llvm cmake ninja molten-vk vulkan-loader
 tools/macos/build-sdk.sh
@@ -84,7 +86,7 @@ tools/macos/build-game.sh
 ```
 
 The SDK checkout is prepared as on Linux (`docs/LINUX.md`), plus
-`git apply patches/sdk-macos.patch` last. `rexglue codegen` needs your own
+`sdk-macos.patch` followed by `sdk-macos-reserve.patch` from the patches directory. `rexglue codegen` needs your own
 `default.xex` in `private/assets` (`tools/extract_stfs.py <package> private/assets`).
 
 ## App bundle and running
@@ -110,10 +112,10 @@ executable from a terminal, macOS gives the window neither focus nor keys.
 
 - `gpu_native = true` (Plume), `gpu = "vulkan"`, `vsync = true`,
   `outrun_frame_rate = 60`;
-- `resolution_scale = 3` (3840x2160 scene), `gpu_native_msaa = 4`,
+- `resolution_scale = 2` (2560x1440 scene), `gpu_native_msaa = 2`,
   `gpu_native_texture_filtering = 2` (4x anisotropic),
   `outrun_present_filter = 1` (AMD CAS sharpening; 2 = FSR1, useful only when
-  the window is larger than the scene). Measured on Apple Silicon: a steady
+  the window is larger than the scene). The original port author reported at scale 3: a steady
   60 FPS in a race at 4K (present SD under 1 ms). The Xenos renderer
   (`gpu_native = false`) emulates the eDRAM in compute and managed about
   30 FPS at 1440p and 14 at 4K on MoltenVK;

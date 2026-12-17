@@ -359,7 +359,17 @@ inline bool HttpGet(const std::wstring& url, const std::wstring& agent, std::str
   for (auto& a : args) argv.push_back(a.data());
   argv.push_back(nullptr);
   int out[2];
+#ifdef __APPLE__
+  if (pipe(out) != 0) {
+    error = "networking could not start";
+    return false;
+  }
+  if (fcntl(out[0], F_SETFD, FD_CLOEXEC) < 0 || fcntl(out[1], F_SETFD, FD_CLOEXEC) < 0) {
+    close(out[0]);
+    close(out[1]);
+#else
   if (pipe2(out, O_CLOEXEC) != 0) {
+#endif
     error = "networking could not start";
     return false;
   }

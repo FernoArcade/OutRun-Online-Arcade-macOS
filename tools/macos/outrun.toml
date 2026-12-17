@@ -35,13 +35,11 @@ keybind_right_shoulder = "C"
 
 # PC display settings (Help & Options > Settings and Graphics save them in pc-settings.toml).
 pc_settings_prototype = true
-# First-install defaults follow the Xbox 360 original: no FPS counter, no
-# extra texture filtering (the game's samplers ask for none), its own 4x MSAA,
-# original HUD and picture. Players can change all of them in Help & Options.
-resolution_scale = 3
+# M1 preset. Adjust in Help & Options > Graphics.
+resolution_scale = 2
 show_fps = false
 gpu_native_texture_filtering = 2
-gpu_native_msaa = 4
+gpu_native_msaa = 2
 outrun_hud = 0
 outrun_present_filter = 1
 occlusion_query_enable = true

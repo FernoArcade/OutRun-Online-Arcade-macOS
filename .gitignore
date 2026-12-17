@@ -33,3 +33,11 @@ __pycache__/
 *.zip
 *.zip.sha256
 *.pdb
+
+# Local Mac builds and runtime state
+*.app/
+*.xex
+*.ips
+.DS_Store
+/userdata/
+/cache/

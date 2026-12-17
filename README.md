@@ -1,149 +1,48 @@
-<div align="center">
+# OutRun Online Arcade for Apple Silicon
 
-# OutRun Online Arcade XBLA PC Recomp
+Build a native Mac app from your own Xbox 360 copy of OutRun Online Arcade. This experimental fork adds a guided build, a startup fix and graphics defaults tested on an M1 MacBook Air.
 
-<img src="docs/screenshots/title.jpg" alt="OutRun Online Arcade title screen" width="100%">
+**You need the original XBLA base package** for title ID `58410968`, revision `0.0.1.5`. The game, its assets and generated game code are excluded from this repository.
 
-A native Windows and Linux PC port of **OutRun Online Arcade** SEGA's 2009 Xbox 360 arcade racer.
+## Build on your Mac
 
-Up to 4K and **60 FPS**, an HD HUD, keyboard, mouse and controller support and LAN multiplayer.
+Use an Apple Silicon Mac running macOS 26 or later with [Homebrew](https://brew.sh), Xcode Command Line Tools and Python 3. Run `xcode-select --install` if the command line tools are missing.
 
-### [Download&nbsp;for&nbsp;Windows](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp/releases/latest) &nbsp;·&nbsp; [Download&nbsp;for&nbsp;Linux](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp/releases/latest)
+1. In Terminal, clone the fork and start the guided build.
 
-<em>Requires your own copy of OutRun Online Arcade (XBLA).<br>No original game files or assets are included.</em>
+   ```sh
+   git clone https://github.com/FernoArcade/OutRun-Online-Arcade-macOS.git
+   cd OutRun-Online-Arcade-macOS
+   ./Build-Mac.command
+   ```
 
-Free and open-source.
+2. Choose your unpacked Xbox package in the file picker. Look inside the `58410968/000D0000` folder for a file with a long hexadecimal name. Keep the original package intact.
+3. Wait for the build to finish. The script installs missing Homebrew dependencies (LLVM, CMake, Ninja, MoltenVK and the Vulkan loader), fetches pinned source revisions, applies the patches and compiles locally.
+4. Open `out/mac-app/OutRun.app` from Finder. Keep it in a writable folder. The app is locally built and has no Apple notarization.
 
-[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/caiuscodes)
+**Keep the built app private.** It contains your game files, and saves and settings live inside it. Back it up before replacing it. To retry an interrupted build, run `./Build-Mac.command` again. It reuses the extracted files and stops if an app already exists.
 
-</div>
+## Playing on M1
 
-## Features
+| Action | Keyboard |
+| --- | --- |
+| Start | Escape |
+| Confirm / Back | Return / Backspace |
+| Steer | Left / Right |
+| Accelerate | Up |
+| Brake | Down or Space |
 
-### Graphics & Performance
+Tested on a 16 GB M1 MacBook Air running macOS 26.7.3. The game launched, ran races and detected an Xbox Series X controller. The preset uses Plume through MoltenVK, 1440p, 2× MSAA and a 60 FPS target. Frame rates sometimes dipped into the mid-50s. New shader pipelines can cause brief pauses. For persistent slowdowns, try reducing anti-aliasing in the graphics settings.
 
-- **Native renderer:** Plume on Direct3D 12 or Vulkan (Vulkan on Linux)
-- **Resolution:** windowed or fullscreen at 720p, 1080p, 1440p or 4K
-- **Frame rate:** 60 FPS with V-Sync and an optional FPS counter
-- **FPS (experimental):** 60 (default), 90 to 240, Unlimited or Display Refresh Rate, with blended in-between frames for high refresh rate screens; the game itself still runs at 60
-- **Render Scale:** 1x, 2x or 3x
-- **Anti-aliasing and texture filtering:** up to 8x MSAA (4x by default) and up to 16x anisotropic filtering
-- **Image filters:** AMD FSR or sharpening
-- **Aspect ratio:** 16:9 or 4:3
-- **HUD:** Original, Sharp, HD (redrawn at high resolution) or Off, also from the pause menu
-- **Picture settings:** vivid colours, contrast and black level
-- **Shader cache:** shaders are prepared once on your PC so races start smoothly
+## Changes in this fork
 
-### Controls & Quality of Life
+- Reserve the full guest memory range before mapping individual views so a fixed mapping cannot overwrite an existing Mac heap allocation.
+- Isolate SDK patch validation from the parent Git checkout and use macOS-compatible pipes in the update checker.
+- Enable the native renderer by default and automate the build from a local game package.
 
-- **Controller support:** Xbox controllers with the original console controls
-- **Keyboard support:** play the whole game on a keyboard
-- **Mouse in every menu:** hover, click, right-click to go back, wheel to scroll and clickable prompts
-- **Button prompts:** show your keyboard keys when no controller is connected
-- **High-score initials:** entered directly in the ranking table with a controller or keyboard
-- **Exit Game:** quit from the main menu
-- **Built-in updater:** **Help & Options → Check for Updates** on Windows and Linux
-- **Portable installation:** game files, saves and settings stay in the game folder
+The gameplay test used the individual build steps. The combined launcher still needs a complete trial on a clean Mac. See [macOS technical notes](docs/MACOS.md) for details.
 
-### Multiplayer
-
-- **LAN multiplayer:** host and join races on your local network
-- **Online play over a virtual LAN:** works with Radmin VPN, ZeroTier, Tailscale and Hamachi
-- **Lobby discovery:** lobbies are found automatically, with a manual host address as a fallback
-- **Online name and ping:** set in **Multiplayer → Multiplayer Options**
-
-### Improvements & Fixes
-
-- **Faithful rendering:** matches the original look across all 15 stages and the endings
-- **Audio fixes:** clicks, loops, engine pops, start volume and cut-off announcer lines
-- **Smooth frame pacing:** no regular hitch every few seconds
-
-## Screenshots
-
-<table>
-  <tr>
-    <td colspan="2"><img src="docs/screenshots/palm-beach.jpg" alt="Palm Beach" width="100%"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/gameplay.jpg" alt="Floral Village at 1080p"></td>
-    <td width="50%"><img src="docs/screenshots/graphics-settings.jpg" alt="Help & Options, Graphics"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/multiplayer.jpg" alt="Multiplayer menu"></td>
-    <td width="50%"><img src="docs/screenshots/lan-lobby.jpg" alt="LAN lobby"></td>
-  </tr>
-</table>
-
-## Download & Installation
-
-1. Download the [Windows](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp/releases/latest) or [Linux](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp/releases/latest) release and extract the **OutRun Online Arcade** folder anywhere you can write to (not Program Files).
-2. Run `OutRun Online Arcade.exe` on Windows or `OutRun Online Arcade.sh` on Linux.
-3. Select your OutRun Online Arcade XBLA package. On Linux it's found automatically next to the game folder, in Downloads, on the Desktop or in your home folder.
-4. Choose your options and click **Play** (on Linux the game starts after the import; all options are in **Help & Options**).
-
-The first launch imports the game files from your package and only happens once. Your package is never changed and isn't needed afterwards.
-
-**To reopen setup:** on Windows, choose **Help & Options → Setup** in the game, or hold **Shift** while launching `OutRun Online Arcade.exe`. On Linux, run `OutRun Online Arcade.sh --setup` to import the game again.
-
-Playing on a Steam Deck? See [Steam Deck setup](docs/steam-deck.md).
-
-### System Requirements
-
-- **Windows:** Windows 10 or 11 (64-bit) with a Direct3D 12 or Vulkan compatible graphics card
-- **Linux:** 64-bit (x86-64) with Vulkan 1.2 drivers, glibc 2.39 or newer, and Python 3 and curl for importing and updates
-- **CPU:** x86-64 with SSE4.2 and POPCNT (Intel Core i3/i5/i7 from 2008 on, AMD FX, Ryzen or newer); AVX isn't needed
-- Your own **OutRun Online Arcade** XBLA package (Title ID `58410968`, revision `0.0.1.5`). DLC isn't imported
-
-## Controls
-
-Open **Help & Options** from the main menu or the pause menu to change settings. Keys can't be rebound in the game yet, but you can change them in `resources/outrun.toml` (the `keybind_` lines) while the game is closed. An Xbox controller is recommended and uses the original console controls.
-
-<details>
-<summary><b>Default keyboard and mouse controls</b></summary>
-
-<br>
-
-| Key | Action |
-|---|---|
-| W | Accelerate |
-| S | Brake |
-| A, D | Steer |
-| Space | A / Select |
-| Backspace | B / Back |
-| Enter | Start / Select |
-| Esc | Pause (in a race) / Back (in menus) |
-| Q, E | X, Y |
-| Z, C | LB, RB |
-| Mouse | Menus: hover, click, right-click to go back, wheel to scroll |
-
-</details>
-
-## Updates
-
-Use **Help & Options → Check for Updates**. On Windows and Linux, **Update** closes the game, installs the new version and starts it again, keeping your imported game files, saves and settings. For detailed changes, see the [releases](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp/releases).
-
-## Known Limitations
-
-- The Linux version has mostly been tested on the Steam Deck.
-- Mostly tested on NVIDIA graphics; AMD and Intel GPUs have had less testing.
-- LAN play between different PCs has had limited testing.
-- Windows SmartScreen may warn about the unsigned executable.
-- Windows Firewall may ask for permission for multiplayer.
-
-## Reporting Issues
-
-Close the game, then [open a GitHub Issue](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp/issues):
-
-- Attach the newest log from `resources/logs` (the highest `outrun_NNN.log`). If the game crashed on Windows, attach the `crash-*.txt` file there too.
-- Say what happened, roughly when, and where (stage or menu).
-
-The log already lists your system, graphics card, driver and settings. Setup won't accept your package, or something else isn't working? See [Troubleshooting](docs/troubleshooting.md).
-
-## Building from Source
-
-**Windows:** you'll need Visual Studio 2022 or later with the C++ tools, LLVM/Clang, CMake 3.25+, Ninja, Python 3 and your own copy of the game. The steps are in [docs/BUILDING.md](docs/BUILDING.md).
-
-**Linux:** see [docs/LINUX.md](docs/LINUX.md) (clang 20 in an Ubuntu 24.04 container, `tools/linux` and `tools/make_linux_release.sh`).
+Based on [CaiusCodes’ PC recompilation](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp) and [naymapl’s Apple Silicon port](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp/pull/7). Fork maintained by FernoArcade.
 
 ## Development & Credits
 

@@ -21,6 +21,7 @@ for patch in patches:
 known={name:[] for name in files}
 with tempfile.TemporaryDirectory(prefix='sdk-patch-check-',dir=ROOT/'out') as temp:
     stage=Path(temp)
+    subprocess.run(["git","init","-q",str(stage)],check=True)
     for name in sorted(files):
         # FFmpeg is pinned as a git submodule; its files cannot be read with
         # `git show HEAD:path` against the parent SDK repository.
