@@ -36,12 +36,13 @@ keybind_right_shoulder = "C"
 # PC display settings (Help & Options > Settings and Graphics save them in pc-settings.toml).
 pc_settings_prototype = true
 # M1 preset. Adjust in Help & Options > Graphics.
-resolution_scale = 2
-show_fps = false
+resolution_scale = 1
+show_fps = true
 gpu_native_texture_filtering = 2
 gpu_native_msaa = 2
 outrun_hud = 0
-outrun_present_filter = 1
+outrun_present_filter = 0
+outrun_metalfx = true
 occlusion_query_enable = true
 occlusion_resolve_per_frame = false
 outrun_async_queries = true

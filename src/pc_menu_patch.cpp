@@ -250,7 +250,11 @@ OptionsScript BuildOptionsScript(std::span<const uint8_t> original) {
   Spinner(pane, 1027, 0xFE50430A, {0xFE50430B, 0xFE50430C, 0xFE50430D, 0xFE50430E});
   Spinner(pane, 1032, 0xFE504330, {0xFE504308, 0xFE504305, 0xFE504331, 0xFE504332, 0xFE504333});
   Spinner(pane, 1033, 0xFE504334, {0xFE504308, 0xFE504305, 0xFE504331, 0xFE504332});
+#ifdef __APPLE__
+  Spinner(pane, 1028, 0xFE50430F, {0xFE504310, 0xFE504311, 0xFE504312, 0xFE50434C});
+#else
   Spinner(pane, 1028, 0xFE50430F, {0xFE504310, 0xFE504311, 0xFE504312});
+#endif
   Spinner(pane, 1026, 0xFE504307, {0xFE504308, 0xFE504309});
   // FPS (experimental), under Show FPS: Frame Rate (60, 90, 120, 144, 165, 180, 240, Unlimited,
   // Display Refresh Rate; live). It took the Graphics API row's place (the popup draws nine rows at

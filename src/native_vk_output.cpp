@@ -11,6 +11,9 @@
 #include <vector>
 
 #include "native_shaders.h"
+#ifdef __APPLE__
+#include "mac_spatial.h"
+#endif
 #include <rex/logging/api.h>
 #include <rex/runtime.h>
 #include <rex/system/interfaces/graphics.h>
@@ -105,6 +108,10 @@ struct Output {
   VulkanPresenter* presenter = nullptr;
   const VulkanDevice* device = nullptr;
   uint32_t w = 0, h = 0;
+#ifdef __APPLE__
+  bool spatial_size = false;
+  int last_filter = -1;
+#endif
   VkDeviceSize pixel_bytes = 0, slot_bytes = 0;
   VkBuffer buffer[kSlots] = {};
   VkDeviceMemory memory[kSlots] = {};
@@ -263,6 +270,10 @@ bool create_pipeline(const VulkanDevice::Functions& dfn, VkDevice dev) {
 
 bool create_buffers(const VulkanDevice::Functions& dfn, VkDevice dev) {
   out.pixel_bytes = VkDeviceSize(out.w) * out.h * 4;
+#ifdef __APPLE__
+  // Reserve space for either output so live switching never reallocates in-flight slots.
+  if (out.spatial_size) out.pixel_bytes *= 4;
+#endif
   out.slot_bytes = out.pixel_bytes + 256 * 4;
   for (uint32_t i = 0; i < kSlots; ++i) {
     VkBufferCreateInfo bi{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
@@ -371,6 +382,9 @@ bool Setup(uint32_t w, uint32_t h) {
   if (!p || !p->vulkan_device()) return false;
   out.device = p->vulkan_device();
   out.presenter = static_cast<VulkanPresenter*>(graphics_system()->presenter());
+#ifdef __APPLE__
+  out.spatial_size = w == 1280 && h == 720;
+#endif
   out.w = w;
   out.h = h;
   const VulkanDevice::Functions& dfn = out.device->functions();
@@ -428,8 +442,28 @@ void SetRamp(const uint32_t* ramp256) {
   std::memcpy(out.ramp, ramp256, sizeof(out.ramp));
 }
 
-bool Present(uint32_t k, const OutputSettings& settings) {
+bool Present(uint32_t k, const OutputSettings& input) {
+  OutputSettings settings = input;
   std::lock_guard<std::mutex> lock(g_slots_mutex);
+#ifdef __APPLE__
+  const bool requested = macfx::enabled.load();
+  const bool scaled = requested && out.spatial_size && macfx::upscale(out.mapped[k],1280,720);
+  const int state = scaled ? 1 : requested ? 2 : 0;
+  if (state != out.last_filter) {
+    if (scaled) REXKRNL_INFO("MetalFX Spatial active: 1280x720 -> 2560x1440");
+    else if (requested) REXKRNL_WARN("MetalFX unavailable or input is not 720p. Using Standard.");
+    else REXKRNL_INFO("MetalFX Spatial off");
+    out.last_filter = state;
+  }
+  if (out.spatial_size) {
+    out.w = scaled ? 2560 : 1280;
+    out.h = scaled ? 1440 : 720;
+  }
+  if (scaled) {
+    settings.highlight_scale *= 2;
+    for (float& v : settings.highlight) v *= 2;
+  }
+#endif
   out.reserved[k] = false;  // (StagingAny's hold ends: submitted below, or given up)
   {
     std::lock_guard<std::mutex> ramp_lock(g_ramp_mutex);

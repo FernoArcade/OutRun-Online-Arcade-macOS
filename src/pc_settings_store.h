@@ -5,6 +5,11 @@
 #include <string>
 
 namespace outrun::pc_menu {
+#ifdef __APPLE__
+inline constexpr unsigned kMaxSpatialFilter = 3;
+#else
+inline constexpr unsigned kMaxSpatialFilter = 2;
+#endif
 using SettingsValues = std::array<unsigned, 15>; // fullscreen, render scale index, FPS, output size, spatial filter;
                                                 // next launch: aspect, renderer (0 Plume, 1 Classic; read from older
                                                 // files, never saved: outrun.toml's gpu_native), API (0 Direct3D 12, 1 Vulkan);

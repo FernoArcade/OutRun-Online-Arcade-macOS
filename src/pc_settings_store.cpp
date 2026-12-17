@@ -20,7 +20,7 @@ constexpr unsigned kSamples[] = {1, 2, 4, 8};
 // First line of files that write gpu only when the player picked it.
 constexpr char kHeader[] = "# OutRun PC display settings (gpu only once picked in Settings).";
 void Validate(const SettingsValues& v) {
-  if (v[0] > 1 || v[1] > 2 || v[2] > 1 || v[3] > 3 || v[4] > 2 || v[5] > 1 || v[6] > 1 || v[7] > 1 || v[8] > 4 ||
+  if (v[0] > 1 || v[1] > 2 || v[2] > 1 || v[3] > 3 || v[4] > kMaxSpatialFilter || v[5] > 1 || v[6] > 1 || v[7] > 1 || v[8] > 4 ||
       v[9] > 3 || v[10] > 2 || v[11] > 2 || v[12] > 2 || v[13] > 3 || v[14] >= kFrameRateRows)
     throw std::runtime_error("Invalid PC settings value");
 }
@@ -82,6 +82,9 @@ std::optional<SettingsValues> LoadSettings(const std::filesystem::path& path) {
     else if (key == "resolution_scale") index = 1;
     else if (key == "show_fps") index = 2;
     else if (key == "outrun_window_resolution") index = 3;
+#ifdef __APPLE__
+    else if (key == "outrun_metalfx") index = 4;
+#endif
     else if (key == "outrun_present_filter") index = 4;
     else if (key == "outrun_aspect_ratio") index = 5;
     else if (key == "gpu_native") index = 6;
@@ -103,6 +106,11 @@ std::optional<SettingsValues> LoadSettings(const std::filesystem::path& path) {
     } else if (index == 3) {
       if (value.size()!=1 || value[0]<'0' || value[0]>'3') throw std::runtime_error("Invalid window resolution");
       result[3]=unsigned(value[0]-'0');
+#ifdef __APPLE__
+    } else if (index == 4 && key == "outrun_metalfx") {
+      if (value != "true") throw std::runtime_error("Invalid MetalFX setting");
+      result[4]=3;
+#endif
     } else if (index == 4) {
       if (value.size()!=1 || value[0]<'0' || value[0]>'2') throw std::runtime_error("Invalid spatial filter");
       result[4]=unsigned(value[0]-'0');
@@ -187,7 +195,7 @@ void SaveSettings(const std::filesystem::path& path, const SettingsValues& value
            << "resolution_scale = " << values[1]+1 << '\n'
            << "show_fps = " << (values[2] ? "true" : "false") << '\n'
            << "outrun_window_resolution = " << values[3] << '\n'
-           << "outrun_present_filter = " << values[4] << '\n'
+           << (values[4] == 3 ? "outrun_metalfx = true" : "outrun_present_filter = " + std::to_string(values[4])) << '\n'
            << "outrun_aspect_ratio = " << values[5] << '\n';
   if (write_api) contents << "gpu = " << (values[7] ? "\"vulkan\"" : "\"d3d12\"") << '\n';
   contents << "gpu_native_texture_filtering = " << values[8] << '\n'

@@ -24,6 +24,10 @@
 #include <array>
 #include <cstring>
 #include <mutex>
+#ifdef __APPLE__
+#include "mac_spatial.h"
+REXCVAR_DEFINE_BOOL(outrun_metalfx, false, "OutRun/Graphics", "MetalFX Spatial at 1x render scale");
+#endif
 
 REXCVAR_DEFINE_BOOL(pc_settings_prototype, false, "OutRun",
                    "Development-only native Settings spinners; requires the local renderer overlay")
@@ -141,7 +145,10 @@ void Preview(size_t index, uint32_t value) {
     auto* target = window;
     target->app_context().CallInUIThread([target,value] { ResizeWindow(target,value); });
   } else if (index == 4) {
-    rex::cvar::SetFlagByName("outrun_present_filter", std::to_string(value));
+#ifdef __APPLE__
+    outrun::macfx::enabled.store(value == 3);
+#endif
+    rex::cvar::SetFlagByName("outrun_present_filter", std::to_string(value == 3 ? 0 : value));
     auto* target=window;
     auto* graphics=runtime->graphics_system();
     target->app_context().CallInUIThread([graphics] {
@@ -168,6 +175,9 @@ void LoadPrototypeSettings(const std::filesystem::path& configPath) {
     const std::string configuredApi = rex::cvar::GetFlagByName("gpu");  // outrun.toml
     if (const auto saved = LoadSettings(settingsPath)) {
       rex::cvar::LoadConfig(settingsPath);
+#ifdef __APPLE__
+      rex::cvar::SetFlagByName("outrun_metalfx", (*saved)[4] == 3 ? "true" : "false");
+#endif
       // 0.9.0 and older wrote gpu on every Accept, so a "d3d12" there is
       // usually the old default rather than a pick: keep outrun.toml's value
       // (normally "auto": Vulkan under Wine/Proton, graphics_api.h). "vulkan"
@@ -251,6 +261,9 @@ void InitializePrototype(rex::Runtime* value, rex::ui::Window* target) {
   initial[2] = rex::cvar::GetFlagByName("show_fps") == "true";
   initial[3] = unsigned(REXCVAR_GET(outrun_window_resolution));
   initial[4] = unsigned(std::clamp(std::stoi(rex::cvar::GetFlagByName("outrun_present_filter")),0,2));
+#ifdef __APPLE__
+  if (REXCVAR_GET(outrun_metalfx)) initial[4] = 3;
+#endif
   initial[5] = unsigned(REXCVAR_GET(outrun_aspect_ratio));
   initial[6] = rex::cvar::GetFlagByName("gpu_native") == "false" ? 1 : 0;
   initial[7] = rex::cvar::GetFlagByName("gpu") == "vulkan" ? 1 : 0;
@@ -471,7 +484,7 @@ REX_HOOK_RAW(sub_82193418) {
       }
       if (id >= kFirstSetting && id < kFirstSetting+SettingsValues{}.size()) {
         const auto index = id-kFirstSetting;
-        constexpr uint32_t limits[] = {1, 2, 1, 3, 2, 1, 1, 1, 4, 3, 2, 2, 2, 3, kFrameRateRows-1};
+        constexpr uint32_t limits[] = {1, 2, 1, 3, kMaxSpatialFilter, 1, 1, 1, 4, 3, 2, 2, 2, 3, kFrameRateRows-1};
         const auto value = std::min(REX_LOAD_U32(args+4), limits[index]);
         const auto commit = REX_LOAD_U32(args+8) != 0;
         Preview(index, value);

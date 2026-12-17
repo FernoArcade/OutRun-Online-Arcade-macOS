@@ -28,6 +28,9 @@ inline constexpr Text kTexts[] = {
     {0xFE50430C, "1920 x 1080"}, {0xFE50430D, "2560 x 1440"},
     {0xFE50430E, "3840 x 2160"},
     {0xFE50430F, "Image Filter"}, {0xFE504310, "Standard"},
+#ifdef __APPLE__
+    {0xFE50434C, "MetalFX 1x"},
+#endif
     {0xFE504311, "Sharpen"}, {0xFE504312, "FSR"},
     {0xFE504313, "Aspect Ratio (restart)"},
     {0xFE504314, "16:9"}, {0xFE504315, "4:3"},

@@ -627,7 +627,7 @@ constexpr const char* kRowNames[15] = {"Display Mode", "Render Scale", "Show FPS
 std::string RowValue(size_t row, unsigned v) {
   static const std::vector<std::vector<const char*>> kValues = {
       {"Windowed", "Fullscreen"}, {"1x", "2x", "3x"}, {"Off", "On"},
-      {"1280x720", "1920x1080", "2560x1440", "3840x2160"}, {"Standard", "Sharpen", "FSR"}, {"16:9", "4:3"},
+      {"1280x720", "1920x1080", "2560x1440", "3840x2160"}, {"Standard", "Sharpen", "FSR", "MetalFX Spatial"}, {"16:9", "4:3"},
       {"Plume", "Classic"}, {"Direct3D 12", "Vulkan"}, {"Off", "2x", "4x", "8x", "16x"}, {"Off", "2x", "4x", "8x"},
       {"Off", "Low", "High"}, {"Low", "Normal", "High"}, {"Normal", "Deeper", "Deepest"}, {"Original", "Sharp", "HD", "Off"},
       {"60", "90", "120", "144", "165", "180", "240", "Unlimited", "Display Refresh Rate"}};
