@@ -61,6 +61,14 @@ Based on [CaiusCodes’ PC recompilation](https://github.com/CaiusCodes/Outrun-O
 - Extract-STFS / Velocity – Xbox 360 package (STFS) layout used by the importer.
 - [darkuni/outrun-arcade-recomp](https://github.com/darkuni/outrun-arcade-recomp) (MIT) – Fixes for a startup crash, sound start latency and cut-off sounds.
 
+### AI-Assisted Development
+
+**FernoArcade** directed this macOS fork, selected features, tested gameplay on Apple Silicon and made the release decisions.
+
+FernoArcade used OpenAI’s ChatGPT and Codex to help troubleshoot Apple Silicon compatibility, integrate MetalFX Spatial, develop the launcher and installer, and analyze frame timing. AI tools also helped write the documentation and generate the Clarissa Edition artwork from visual references selected by FernoArcade.
+
+Thanks to the original developers and open-source contributors whose work made this fork possible.
+
 The project's own game-port code is released under [The Unlicense](LICENSE). Third-party components keep their own licences; see [packaging/licenses](packaging/licenses).
 
 ---
