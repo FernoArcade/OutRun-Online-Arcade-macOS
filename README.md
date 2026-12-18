@@ -2,7 +2,7 @@
 
 ![Clarissa and a red convertible on the coast](tools/macos/launcher/Coast.png)
 
-**[Download Clarissa Edition v1.1.0-beta.1 for Mac](https://github.com/FernoArcade/OutRun-Online-Arcade-macOS/releases/tag/v1.1.0-beta.1)** · [Installation guide](tools/macos/launcher/Start%20Here.txt) · [Technical notes](docs/MACOS.md)
+**[Download Passenger Edition v1.2.0-beta.1 for Mac](https://github.com/FernoArcade/OutRun-Online-Arcade-macOS/releases/tag/v1.2.0-beta.1)** · [Installation guide](tools/macos/launcher/Start%20Here.txt) · [Technical notes](docs/MACOS.md)
 
 This unofficial launcher builds OutRun Online Arcade locally from your Xbox 360 copy. The DMG contains the launcher and project source. You supply the game. This standalone launcher works independently of Recomp Launcher.
 
@@ -13,13 +13,26 @@ This unofficial launcher builds OutRun Online Arcade locally from your Xbox 360 
 3. Select your original XBLA base package inside `58410968/000D0000` or the extracted folder containing `default.xex` and all accompanying files. Only the unmodified revision **0.0.1.5** is supported. ZIP files and a lone executable won't work.
 4. Allow setup to verify the game, install missing Homebrew packages (LLVM, CMake, Ninja, MoltenVK and the Vulkan loader), fetch dependencies and compile. The game opens when ready. On later launches, press **Play** or Return. Escape closes the launcher.
 
-Replacing the earlier Beta 1 launcher uses the same private build. Keep that build private. Back up `userdata` and `pc-settings.toml` inside `~/.fernoarcade/outrun/1.1.0-beta.1/out/mac-app/OutRun.app/Contents/MacOS/` before deleting anything. Setup writes `build.log` in the beta folder. Remove personal paths from logs before sharing.
+Choose **Original** or **Japanese** and press **Play**. The launcher remembers your choice. It changes Clarissa in the car during races only. Menu portraits and ending scenes retain the original design.
+
+Upgrading from 1.1.0-beta.1 reuses your existing build and saves without recompiling. The updated in-game Mac About and update menus apply to new builds. Existing builds may still show older menu text. Keep that build private. Back up `userdata` and `pc-settings.toml` inside `~/.fernoarcade/outrun/1.1.0-beta.1/out/mac-app/OutRun.app/Contents/MacOS/` before deleting anything. Setup writes `build.log` in the beta folder. Remove personal paths from logs before sharing.
 
 <img src="docs/clarissa-launcher.jpg" width="600" alt="Clarissa Edition launcher showing Play and Close">
 
+*Earlier launcher shown above. Passenger Edition adds the outfit selector.*
+
 ## M1 test results
 
-On one 16 GB M1 MacBook Air running macOS 26, setup took 7 minutes 23 seconds with developer tools already installed. Across 101 logged intervals (121,200 presentations, about 33 minutes 40 seconds), the game averaged about 60 FPS. Interval averages ranged from 59.8 to 60.1 FPS. The log recorded 21 long frame intervals and 130 dropped frames. These are single-machine results and include menu time. Reopening worked without rebuilding. Leaderboard persistence still needs independent verification.
+One F50 run per preset on a 16 GB M1 MacBook Air running macOS 26, taking every left turn to Giant Statues. Both used a 2560 × 1440 window and a 60 FPS target. Native ran first. Counts cover complete 1,200-frame intervals after excluding the first interval overlapping the menu.
+
+| Preset | Frames | Average FPS | Gaps ≥ 33.3 ms |
+| --- | ---: | ---: | ---: |
+| Native 2× Standard | 15,600 | 53.03 | 17 |
+| 1× MetalFX Spatial | 18,000 | 59.99 | 7 |
+
+We recommend MetalFX on M1. Both scale and filter changed, so this comparison cannot isolate the effect of either setting. Results may vary on other Macs.
+
+Thanks to [naymapl](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp/commit/d2a9a8ebb363303c54bdbbc33419211a8ffe88d0) for the SDK build fix for paths containing spaces. See the [roadmap](docs/ROADMAP.md) for experimental work.
 
 The default uses 1× render scale with MetalFX Spatial upscaling 1280 × 720 to 2560 × 1440, 4× texture filtering, 4× MSAA and a 60 FPS target. Rendering uses Plume and Vulkan through MoltenVK. Selecting 2× or 3× render scale with MetalFX switches the filter to Standard and displays a warning.
 

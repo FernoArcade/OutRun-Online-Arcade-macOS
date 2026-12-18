@@ -18,8 +18,8 @@ cat > "$app/Contents/Info.plist" <<'PL'
 <key>CFBundleExecutable</key><string>Launcher</string>
 <key>CFBundleIdentifier</key><string>io.github.fernoarcade.outrun.launcher</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.1.0</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.2.0</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
@@ -37,8 +37,8 @@ LC_ALL=C sort -u "$temp/list" > "$temp/files"
 tar --no-mac-metadata --uid 0 --gid 0 --uname root --gname wheel -czf "$r/source.tar.gz" -T "$temp/files"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-image="$temp/OutRun-Launcher-1.1.0-beta.1-Clarissa2-arm64.dmg"
-hdiutil makehybrid -hfs -hfs-volume-name 'OutRun Clarissa 2' -o "$temp/base.dmg" "$root"
+image="$temp/OutRun-Launcher-1.2.0-beta.1-arm64.dmg"
+hdiutil makehybrid -hfs -hfs-volume-name 'OutRun Passenger Edition' -o "$temp/base.dmg" "$root"
 hdiutil convert "$temp/base.dmg" -format UDZO -o "$image"
 hdiutil verify "$image"
 mkdir -p out/beta

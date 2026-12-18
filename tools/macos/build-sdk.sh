@@ -8,11 +8,16 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SDK="$ROOT/out/dependencies/rexglue-sdk"
 LLVM="${LLVM:-$(brew --prefix llvm)}"
 B="$SDK/out/build/mac-arm64"
+# Adapted from naymapl's d2a9a8e. CMake splits unquoted spaces in compiler flags.
+prefix_map=""
+if [[ "$SDK" != *[[:space:]]* ]]; then
+  prefix_map="-ffile-prefix-map=$SDK=rexglue-sdk"
+fi
 echo "== configure $(date)"
 cmake -S "$SDK" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_COMPILER="$LLVM/bin/clang" -DCMAKE_CXX_COMPILER="$LLVM/bin/clang++" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-26.0}" \
-  "-DCMAKE_C_FLAGS=-ffile-prefix-map=$SDK=rexglue-sdk" "-DCMAKE_CXX_FLAGS=-ffile-prefix-map=$SDK=rexglue-sdk" \
+  "-DCMAKE_C_FLAGS=$prefix_map" "-DCMAKE_CXX_FLAGS=$prefix_map" \
   -DCMAKE_INSTALL_PREFIX="$ROOT/out/sdk-install" -DCMAKE_EXPORT_NO_PACKAGE_REGISTRY=ON \
   -DREXGLUE_USE_VULKAN=ON -DREXGLUE_OUTRUN_SPATIAL_FILTERS=ON -DREXGLUE_BUILD_TESTS=OFF
 echo "== build $(date)"

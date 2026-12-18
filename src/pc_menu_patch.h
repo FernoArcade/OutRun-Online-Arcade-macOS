@@ -44,11 +44,18 @@ inline constexpr Text kTexts[] = {
     {0xFE504346, "144"}, {0xFE504347, "165"}, {0xFE504348, "180"}, {0xFE504349, "240"},
     {0xFE50434A, "Unlimited"}, {0xFE50434B, "Display Refresh Rate"},
     {0xFE50433A, "Black Level"}, {0xFE50433B, "Deeper"}, {0xFE50433C, "Deepest"},
+#ifdef __APPLE__
+    {kUpdateText, "Updates"},
+    {kUpdateDescription, "View macOS releases and patch notes on GitHub."},
+    {kSetupText, "About"},
+    {kSetupDescription, "Clarissa Edition for Apple Silicon. View version and credits."},
+#else
     {kUpdateText, "Check for Updates"},
     // pc_menu.cpp adds this copy's version on another line.
     {kUpdateDescription, "See whether a newer version of the PC port is available."},
     {kSetupText, "Setup"},
     {kSetupDescription, "Close the game and open the setup screen: game files, save folder, fullscreen and desktop shortcut."},
+#endif
 };
 // Help & Options with a fifth card, Graphics, whose native rows are the PC
 // display settings (Settings keeps the game's own five rows), and a sixth,

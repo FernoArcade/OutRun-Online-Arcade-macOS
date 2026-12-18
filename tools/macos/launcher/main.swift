@@ -7,7 +7,65 @@ let logURL = home.appendingPathComponent("build.log")
 let imported = home.appendingPathComponent("private/assets/default.xex")
 func exists(_ url: URL) -> Bool { fm.fileExists(atPath: url.path) }
 
+struct Passenger {
+    let original: URL
+    let installed: URL
+    struct Entry {
+        let url: URL
+        let standard, japanese, current: Data
+    }
+
+    func read() throws -> [Entry] {
+        var result = [Entry]()
+        for model in ["G00","GH00"] {
+            let names = ["Chr/CHR_DR_\(model)_USA.bin", "Media/CHR_DR_\(model)_USA.bin",
+                         "Chr/obj_chr_dr_\(model.lowercased())_usa_smt.sz"]
+            for name in names {
+                let alternate = name.replacingOccurrences(of:"_USA",with:"",options:.caseInsensitive)
+                let url = installed.appendingPathComponent(name)
+                let a = try Data(contentsOf:original.appendingPathComponent(name))
+                let b = try Data(contentsOf:original.appendingPathComponent(alternate))
+                let c = try Data(contentsOf:url)
+                guard a.count > 1024, b.count > 1024, a != b, c == a || c == b else {
+                    throw NSError(domain:"Passenger",code:1,userInfo:[NSLocalizedDescriptionKey:
+                        "Unexpected passenger data in \(name). Existing files were left alone."])
+                }
+                result.append(Entry(url:url,standard:a,japanese:b,current:c))
+            }
+        }
+        return result
+    }
+
+    func apply(japanese: Bool) throws {
+        let entries = try read()
+        var written = [Entry]()
+        do {
+            for entry in entries {
+                let desired = japanese ? entry.japanese : entry.standard
+                if desired == entry.current { continue }
+                try desired.write(to:entry.url,options:.atomic)
+                written.append(entry)
+                guard try Data(contentsOf:entry.url) == desired else { throw CocoaError(.fileWriteUnknown) }
+            }
+        } catch {
+            var failed = false
+            for entry in written.reversed() {
+                do { try entry.current.write(to:entry.url,options:.atomic) }
+                catch { failed = true }
+            }
+            if failed {
+                throw NSError(domain:"Passenger",code:2,userInfo:[NSLocalizedDescriptionKey:
+                    "Some files could not be restored. Choose Original and retry before playing."])
+            }
+            throw error
+        }
+    }
+}
+
 class Launcher: NSObject, NSApplicationDelegate {
+    let passenger = Passenger(original:home.appendingPathComponent("private/assets"),
+                              installed:game.appendingPathComponent("Contents/MacOS/assets"))
+    let outfit = NSSegmentedControl(labels:["Original","Japanese"],trackingMode:.selectOne,target:nil,action:nil)
     var busy = false
     var timer: Timer?
     var job: Process?
@@ -64,7 +122,7 @@ class Launcher: NSObject, NSApplicationDelegate {
         sub.addItem(withTitle:"Quit",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         item.submenu = sub
         NSApp.mainMenu = menu
-        window.title = "OutRun  •  Apple Silicon  •  1.1.0 Beta 1  •  Clarissa 2"
+        window.title = "OutRun  •  Apple Silicon  •  1.2.0 Beta 1  •  Passenger Edition"
         window.center()
         let heading = NSTextField(labelWithString:"Building OutRun Online Arcade")
         heading.font = .boldSystemFont(ofSize:21)
@@ -85,22 +143,62 @@ class Launcher: NSObject, NSApplicationDelegate {
         window.contentView?.addSubview(stack)
         if exists(game) {
             heading.stringValue = "OutRun Online Arcade"
-            status.stringValue = "Your game is ready."
+            stack.spacing = 9
+            status.isHidden = true
+            outfit.selectedSegment = 0
+            do {
+                let entries = try passenger.read()
+                if entries.allSatisfy({ $0.current == $0.japanese }) { outfit.selectedSegment = 1 }
+                else if entries.contains(where:{ $0.current == $0.japanese }) { outfit.selectedSegment = -1 }
+            } catch {
+                outfit.isEnabled = false
+                outfit.selectedSegment = -1
+                outfit.toolTip = error.localizedDescription
+            }
+            outfit.setAccessibilityLabel("Passenger outfit")
+            let row = NSStackView(views:[NSTextField(labelWithString:"Passenger outfit"),outfit])
+            row.orientation = .horizontal
+            stack.insertArrangedSubview(row,at:1)
             bar.isHidden = true
-            note.stringValue = "FernoArcade   •   Apple Silicon   •   MetalFX Spatial"
+            note.stringValue = outfit.isEnabled ? "Applies on Play. Menu portraits and endings stay original." : "Outfit unavailable. Play will use the existing files."
             button.title = "Play"
             button.action = #selector(playFromPreview)
             button.keyEquivalent = "\r"
             let close = NSButton(title:"Close",target:self,action:#selector(closePreview))
             close.keyEquivalent = "\u{1b}"
-            stack.addArrangedSubview(close)
+            stack.removeArrangedSubview(button)
+            button.removeFromSuperview()
+            let actions = NSStackView(views:[close,button])
+            actions.orientation = .horizontal
+            button.widthAnchor.constraint(equalToConstant:108).isActive = true
+            stack.addArrangedSubview(actions)
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps:true)
             return
         }
         start()
     }
-    @objc func playFromPreview() { window.orderOut(nil); play() }
+    @objc func playFromPreview() {
+        if NSWorkspace.shared.runningApplications.contains(where: {
+            $0.bundleIdentifier == "io.github.outrun-recomp.macos" || $0.executableURL?.lastPathComponent == "outrun"
+        }) {
+            _ = ask("OutRun is running","Quit the game before choosing an outfit and pressing Play.",["OK"])
+            return
+        }
+        if outfit.isEnabled {
+            guard outfit.selectedSegment >= 0 else {
+                _ = ask("Choose a passenger outfit","Select Original or Japanese to finish a partial switch.",["OK"])
+                return
+            }
+            do { try passenger.apply(japanese:outfit.selectedSegment == 1) }
+            catch {
+                _ = ask("Couldn’t switch passenger outfit",error.localizedDescription,["OK"])
+                return
+            }
+        }
+        window.orderOut(nil)
+        play()
+    }
     @objc func closePreview() { quit() }
     @objc func showLog() { NSWorkspace.shared.activateFileViewerSelecting([logURL]) }
     func start() {

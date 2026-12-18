@@ -293,7 +293,9 @@ void InitializePrototype(rex::Runtime* value, rex::ui::Window* target) {
   auto* base = runtime->memory()->virtual_membase();
   for (size_t i = 0; i < std::size(kTexts); ++i) {
     std::string text(kTexts[i].value);
+#ifndef __APPLE__
     if (kTexts[i].id == kUpdateDescription) text += "\nThis copy: version " OUTRUN_VERSION_TEXT;
+#endif
     const auto address = runtime->memory()->SystemHeapAlloc(uint32_t(text.size()+1));
     if (!address) { runtime = nullptr; REXLOG_ERROR("PC menu text allocation failed"); return; }
     std::memcpy(base+address, text.data(), text.size());

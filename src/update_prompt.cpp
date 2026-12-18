@@ -47,6 +47,9 @@
 #include <vector>
 // After the SDK's headers: Xinput.h's macros reuse its input enum names.
 #include "outrun_update.h"
+#ifdef __APPLE__
+#include <SDL3/SDL_misc.h>
+#endif
 #if defined(_WIN32)
 #include <Xinput.h>
 #else
@@ -62,7 +65,11 @@ namespace outrun::update_prompt {
 namespace {
 using outrun::prompt_bar::Bar;
 
-enum class Stage { Checking, UpToDate, Failed, Available, QuitFirst, LaunchFailed, Setup, SetupFailed };
+enum class Stage {
+#ifdef __APPLE__
+  MacReleases, MacAbout, MacLinkFailed,
+#endif
+  Checking, UpToDate, Failed, Available, QuitFirst, LaunchFailed, Setup, SetupFailed };
 
 // Written by the check's worker, read by the box. A new check (or closing the
 // box) moves `generation` on, so a late answer is dropped.
@@ -206,6 +213,9 @@ class Prompt final : public rex::ui::ImGuiDialog {
 
   // Rows of each answer, in order; the last is what Back does.
   static std::vector<const char*> Rows(Stage stage) {
+#ifdef __APPLE__
+    if (stage == Stage::MacReleases) return {"Open GitHub", "Cancel"};
+#endif
     if (stage == Stage::Checking) return {};
     if (stage == Stage::Available) return {"Update", "Cancel"};
 #if defined(_WIN32)
@@ -229,6 +239,18 @@ class Prompt final : public rex::ui::ImGuiDialog {
   }
 
   void Decide(int row) {
+#ifdef __APPLE__
+    if (shown_ == Stage::MacReleases && row == 0) {
+      if (SDL_OpenURL("https://github.com/FernoArcade/OutRun-Online-Arcade-macOS/releases")) {
+        Close();
+      } else {
+        shown_ = Stage::MacLinkFailed;
+        choice_ = 0;
+        waitRelease_ = true;
+      }
+      return;
+    }
+#endif
     if ((shown_ == Stage::Available || (kSetupWindow && shown_ == Stage::Setup)) && row == 0) {
       const bool setup = shown_ == Stage::Setup;
       REXLOG_INFO(setup ? "Setup: open setup chosen" : "Check for Updates: update chosen");
@@ -293,12 +315,17 @@ class Prompt final : public rex::ui::ImGuiDialog {
       lastMouse_ = io.MousePos;
       outrun::pointer::inputHeld = true;
       outrun::pointer::Clear();
+#ifdef __APPLE__
+      // The Mac launcher has no in-game installer. Never run the PC update check.
+      shown_ = setupMode.load() ? Stage::MacAbout : Stage::MacReleases;
+#else
       if (setupMode.load()) {
         shown_ = Stage::Setup;
       } else {
         shown_ = Stage::Checking;
         StartCheck();
       }
+#endif
     }
     const auto now = std::chrono::steady_clock::now();
     const WORD buttons = WORD(outrun::keyboard_prompt::PadButtons(window_ && window_->HasFocus()));
@@ -358,6 +385,20 @@ class Prompt final : public rex::ui::ImGuiDialog {
     // The words of each answer.
     std::string title, detail;
     switch (shown_) {
+#ifdef __APPLE__
+      case Stage::MacAbout:
+        title = "Clarissa Edition  1.2.0 Beta 1";
+        detail = "Apple Silicon port by naymapl, based on CaiusCodes' PC port.\nmacOS fork and launcher by FernoArcade.";
+        break;
+      case Stage::MacReleases:
+        title = "Updates for macOS";
+        detail = "Open the FernoArcade releases page in your browser?\nYou can review changes and download updates there.";
+        break;
+      case Stage::MacLinkFailed:
+        title = "Could not open the browser.";
+        detail = "Find OutRun-Online-Arcade-macOS under FernoArcade on GitHub.";
+        break;
+#endif
       case Stage::Checking:
         title = "Checking for updates...";
         detail = "Asking GitHub for the latest release.";
