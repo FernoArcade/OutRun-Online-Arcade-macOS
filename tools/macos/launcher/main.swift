@@ -81,21 +81,111 @@ class Launcher: NSObject, NSApplicationDelegate {
         return alert.runModal().rawValue - 1000
     }
     func applicationShouldTerminate(_ sender:NSApplication) -> NSApplication.TerminateReply {
+        if watching && ask("Skip automatic backup?","Keep the launcher open until OutRun closes to back up your progress.",["Keep Open","Quit"]) != 1 { return .terminateCancel }
         if busy {
             _ = ask("Setup is running","Let setup finish before quitting. You can minimize this window.",["Continue"])
             return .terminateCancel
         }
         return .terminateNow
     }
+    let saves = Saves(live:game.appendingPathComponent("Contents/MacOS/userdata"),
+                      root:home.deletingLastPathComponent().appendingPathComponent("Save Backups"))
+    let backupLabel = NSTextField(labelWithString:"")
+    var watching = false
+    var gameRunning:Bool {
+        NSWorkspace.shared.runningApplications.contains {
+            $0.bundleIdentifier == "io.github.outrun-recomp.macos" || $0.executableURL?.lastPathComponent == "outrun"
+        }
+    }
+    func refreshBackup() {
+        backupLabel.font = .systemFont(ofSize:12,weight:.medium)
+        backupLabel.textColor = .secondaryLabelColor
+        do {
+            guard let last = try saves.history().first else {
+                backupLabel.stringValue = "No launcher backup yet • Auto-backup after play"
+                return
+            }
+            let files = try saves.verify(last)
+            let full = files.keys.contains { $0.hasSuffix("/outrunsp_save.bin") }
+            backupLabel.stringValue = (full ? "✓ Verified local backup • " : "Partial backup (no race save) • ") + last.lastPathComponent.dropFirst(7).prefix(19)
+            backupLabel.textColor = full ? .systemGreen : .systemOrange
+        } catch {
+            backupLabel.stringValue = "Backup unavailable • Open Save Manager"
+            backupLabel.textColor = .systemOrange
+        }
+    }
+    @objc func manage() {
+        while true {
+            refreshBackup()
+            let choice = ask("Save Manager",backupLabel.stringValue +
+                "\n\nLocal backups include progress, achievements and leaderboards. Settings stay unchanged. Keep the launcher running for automatic backups after play.\n\nUnchanged saves are skipped. The latest 10 verified automatic backups stay here. Older ones go to Trash. Manual and pre-restore copies are kept.",
+                ["Back Up Now","Restore…","Open Backup Folder","Done"])
+            if choice < 0 || choice == 3 { return }
+            do {
+                if choice == 2 {
+                    try saves.prepare()
+                    NSWorkspace.shared.open(saves.root)
+                    return
+                }
+                guard !gameRunning else { _ = ask("Quit OutRun first","Wait for the game to close.",["OK"]); return }
+                if choice == 0 {
+                    try saves.backup("Manual")
+                    refreshBackup()
+                    _ = ask("Backup verified",backupLabel.stringValue,["OK"])
+                    return
+                }
+                let history = try saves.history()
+                guard !history.isEmpty else { _ = ask("No backups yet","Use Back Up Now first.",["OK"]); continue }
+                let picker = NSPopUpButton(frame:NSRect(x:0,y:0,width:370,height:28))
+                picker.addItems(withTitles:history.map { String($0.lastPathComponent.dropFirst(7).dropLast(9)) })
+                let alert = NSAlert()
+                alert.messageText = "Restore a backup"
+                alert.informativeText = "Choose a local snapshot. Dates use your Mac’s local time."
+                alert.accessoryView = picker
+                alert.addButton(withTitle:"Cancel")
+                alert.addButton(withTitle:"Continue")
+                guard alert.runModal() == .alertSecondButtonReturn else { continue }
+                let chosen = history[picker.indexOfSelectedItem]
+                try saves.verify(chosen)
+                guard ask("Replace current progress?",chosen.lastPathComponent +
+                    "\n\nThis replaces saves, leaderboards and achievements. Existing progress will be backed up first.",["Cancel","Restore"]) == 1 else { continue }
+                guard !gameRunning else { _ = ask("Quit OutRun first","Restore cancelled.",["OK"]); return }
+                try saves.restore(chosen)
+                refreshBackup()
+                _ = ask("Progress restored",chosen.lastPathComponent,["OK"])
+                return
+            } catch { _ = ask("Save Manager couldn’t finish",error.localizedDescription,["OK"]) }
+        }
+    }
+    func monitor(_ process:NSRunningApplication) {
+        watching = true
+        timer = Timer.scheduledTimer(withTimeInterval:1,repeats:true) { timer in
+            guard process.isTerminated else { return }
+            timer.invalidate()
+            self.watching = false
+            do {
+                if !self.gameRunning {
+                    try self.saves.automatic()
+                    self.quit()
+                    return
+                }
+                _ = self.ask("Backup skipped","Another OutRun session is running. Back up manually after closing it.",["OK"])
+            } catch {
+                NSApp.activate(ignoringOtherApps:true)
+                _ = self.ask("Automatic backup needs attention",error.localizedDescription + "\nReopen Save Manager to retry.",["OK"])
+            }
+            self.quit()
+        }
+    }
     func quit() { NSApp.terminate(nil) }
     func play() {
-        NSWorkspace.shared.openApplication(at:game,configuration:.init()) { _,error in
+        NSWorkspace.shared.openApplication(at:game,configuration:.init()) { process,error in
             DispatchQueue.main.async {
                 if let e = error {
                     _ = self.ask("Couldn’t open OutRun",e.localizedDescription,["Show App"])
                     NSWorkspace.shared.activateFileViewerSelecting([game])
                 }
-                self.quit()
+                if let process = process { self.monitor(process) } else { self.quit() }
             }
         }
     }
@@ -122,7 +212,7 @@ class Launcher: NSObject, NSApplicationDelegate {
         sub.addItem(withTitle:"Quit",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         item.submenu = sub
         NSApp.mainMenu = menu
-        window.title = "OutRun  •  Apple Silicon  •  1.2.0 Beta 1  •  Passenger Edition"
+        window.title = "OutRun  •  Apple Silicon  •  1.3.0 Beta 2  •  Save Manager"
         window.center()
         let heading = NSTextField(labelWithString:"Building OutRun Online Arcade")
         heading.font = .boldSystemFont(ofSize:21)
@@ -168,7 +258,11 @@ class Launcher: NSObject, NSApplicationDelegate {
             close.keyEquivalent = "\u{1b}"
             stack.removeArrangedSubview(button)
             button.removeFromSuperview()
-            let actions = NSStackView(views:[close,button])
+            refreshBackup()
+            stack.spacing = 6
+            stack.addArrangedSubview(backupLabel)
+            let manager = NSButton(title:"Save Manager…",target:self,action:#selector(manage))
+            let actions = NSStackView(views:[close,manager,button])
             actions.orientation = .horizontal
             button.widthAnchor.constraint(equalToConstant:108).isActive = true
             stack.addArrangedSubview(actions)

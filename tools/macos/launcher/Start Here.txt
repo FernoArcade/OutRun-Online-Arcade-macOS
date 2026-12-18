@@ -1,5 +1,5 @@
 OUTRUN ONLINE ARCADE    /    FERNOARCADE
-Apple Silicon launcher    •    1.2.0 Beta 1
+Apple Silicon launcher    •    1.3.0 Beta 2
 
 This unofficial launcher builds the game locally. No Xbox game files or compiled game are included. This beta is ad hoc signed and has not been notarized by Apple. Only open software from sources you trust.
 
@@ -29,3 +29,10 @@ Licenses and source are inside the launcher under Contents/Resources.
 
 Clarissa artwork edition
 The launcher shows the coastal artwork on every return visit. Press Return to play or Escape to close. It adds the missing icon to earlier Beta 1 installs.
+
+SAVE MANAGER
+Keep the launcher running during play. When OutRun exits, it copies userdata to
+~/.fernoarcade/outrun/Save Backups and verifies the contents. Settings are separate.
+Use Save Manager to back up now, open the folder or restore a dated snapshot.
+Existing progress is backed up before restore. Keep earlier manual copies separately.
+Automatic backups skip unchanged data and keep the latest 10 verified automatic saves. Older automatic copies move to Trash. Manual and pre-restore copies stay until removed. Copy important ones to another drive.

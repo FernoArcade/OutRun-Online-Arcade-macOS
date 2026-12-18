@@ -9,7 +9,7 @@ root="$temp/disk"
 app="$root/OutRun Launcher.app"
 r="$app/Contents/Resources"
 mkdir -p "$r" "$app/Contents/MacOS"
-swiftc -swift-version 5 -O -target arm64-apple-macos26.0 -module-cache-path "$PWD/out/swift-cache" "$L/main.swift" -o "$app/Contents/MacOS/Launcher"
+swiftc -swift-version 5 -O -target arm64-apple-macos26.0 -module-cache-path "$PWD/out/swift-cache" "$L/main.swift" "$L/Saves.swift" -o "$app/Contents/MacOS/Launcher"
 cat > "$app/Contents/Info.plist" <<'PL'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
@@ -18,8 +18,8 @@ cat > "$app/Contents/Info.plist" <<'PL'
 <key>CFBundleExecutable</key><string>Launcher</string>
 <key>CFBundleIdentifier</key><string>io.github.fernoarcade.outrun.launcher</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.2.0</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>1.3.0</string>
+<key>CFBundleVersion</key><string>5</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
@@ -32,13 +32,13 @@ cp "$L/Start Here.txt" "$root/"
 ln -s /Applications "$root/Applications"
 # Include only project sources. Never archive a working game, SDK, generated code, or saves.
 git ls-files -- src tests native patches packaging/licenses tools/\*.cpp tools/BuildInfo.cmake tools/Apply-SdkPatches.py tools/extract_stfs.py tools/macos/\*.sh tools/macos/\*.toml Build-Mac.command CMakeLists.txt VERSION LICENSE outrun_manifest.toml generated/rexglue.cmake >"$temp/list"
-printf '%s\n' tools/macos/icon.png "$L/icons.sh" "$L/Coast.png" tests/macos_filter_test.cpp tools/macos/import_game.py "$L/main.swift" "$L/package.sh" "$L/setup.sh" "$L/Start Here.txt" >>"$temp/list"
+printf '%s\n' tools/macos/icon.png "$L/icons.sh" "$L/Coast.png" tests/macos_filter_test.cpp tools/macos/import_game.py "$L/main.swift" "$L/Saves.swift" "$L/package.sh" "$L/setup.sh" "$L/Start Here.txt" >>"$temp/list"
 LC_ALL=C sort -u "$temp/list" > "$temp/files"
 tar --no-mac-metadata --uid 0 --gid 0 --uname root --gname wheel -czf "$r/source.tar.gz" -T "$temp/files"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-image="$temp/OutRun-Launcher-1.2.0-beta.1-arm64.dmg"
-hdiutil makehybrid -hfs -hfs-volume-name 'OutRun Passenger Edition' -o "$temp/base.dmg" "$root"
+image="$temp/OutRun-Launcher-1.3.0-beta.2-arm64.dmg"
+hdiutil makehybrid -hfs -hfs-volume-name 'OutRun Save Manager' -o "$temp/base.dmg" "$root"
 hdiutil convert "$temp/base.dmg" -format UDZO -o "$image"
 hdiutil verify "$image"
 mkdir -p out/beta

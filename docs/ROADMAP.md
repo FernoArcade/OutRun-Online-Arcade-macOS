@@ -1,6 +1,6 @@
-# After Passenger Edition
+# After Save Manager Edition
 
-Development is paused pending feedback. These are possible follow-ups.
+Possible follow-ups based on player feedback include the following.
 
 - Compare the experimental asynchronous GPU path with the released MetalFX preset on more Macs. The M1 experiment averaged 59.99 FPS with 17 gaps of at least 33.3 ms over 18,000 frames. It remains separate from this release.
 - Test native rendering on newer Apple Silicon.

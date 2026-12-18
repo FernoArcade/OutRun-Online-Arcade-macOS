@@ -2,7 +2,7 @@
 
 ![Clarissa and a red convertible on the coast](tools/macos/launcher/Coast.png)
 
-**[Download Passenger Edition v1.2.0-beta.1 for Mac](https://github.com/FernoArcade/OutRun-Online-Arcade-macOS/releases/tag/v1.2.0-beta.1)** · [Installation guide](tools/macos/launcher/Start%20Here.txt) · [Technical notes](docs/MACOS.md)
+**[Download Save Manager Edition v1.3.0-beta.2 for Mac](https://github.com/FernoArcade/OutRun-Online-Arcade-macOS/releases/tag/v1.3.0-beta.2)** · [Installation guide](tools/macos/launcher/Start%20Here.txt) · [Technical notes](docs/MACOS.md)
 
 This unofficial launcher builds OutRun Online Arcade locally from your Xbox 360 copy. The DMG contains the launcher and project source. You supply the game. This standalone launcher works independently of Recomp Launcher.
 
@@ -15,11 +15,32 @@ This unofficial launcher builds OutRun Online Arcade locally from your Xbox 360 
 
 Choose **Original** or **Japanese** and press **Play**. The launcher remembers your choice. It changes Clarissa in the car during races only. Menu portraits and ending scenes retain the original design.
 
-Upgrading from 1.1.0-beta.1 reuses your existing build and saves without recompiling. The updated in-game Mac About and update menus apply to new builds. Existing builds may still show older menu text. Keep that build private. Back up `userdata` and `pc-settings.toml` inside `~/.fernoarcade/outrun/1.1.0-beta.1/out/mac-app/OutRun.app/Contents/MacOS/` before deleting anything. Setup writes `build.log` in the beta folder. Remove personal paths from logs before sharing.
+Replacing the 1.1 or 1.2 launcher in Applications reuses your existing build and saves without recompiling. The updated in-game Mac About and update menus apply to new builds. Existing builds may still show older menu text. Keep that build private. Back up `userdata` and `pc-settings.toml` inside `~/.fernoarcade/outrun/1.1.0-beta.1/out/mac-app/OutRun.app/Contents/MacOS/` before deleting anything. Setup writes `build.log` in the beta folder. Remove personal paths from logs before sharing.
 
 <img src="docs/clarissa-launcher.jpg" width="600" alt="Clarissa Edition launcher showing Play and Close">
 
-*Earlier launcher shown above. Passenger Edition adds the outfit selector.*
+*The screenshot shows an earlier launcher. The current Play screen adds the passenger selector, Save Manager and the last verified backup time.*
+
+## Save Manager
+
+**Start the game with Play and leave the launcher running.** When you quit the game, the launcher checks your progress against the latest verified snapshot. If nothing changed, it skips the copy and keeps the previous timestamp.
+
+| Control | What happens |
+| --- | --- |
+| Back Up Now | Creates a dated copy of your saves, profile, achievements and leaderboards. The launcher verifies the files with SHA-256. |
+| Restore… | Choose a date and confirm. The launcher checks the snapshot, backs up existing progress and replaces the current save folder. Scores are replaced along with the save. |
+| Open Backup Folder | Opens the dated folders in Finder. Copy a complete folder to another drive for protection against disk failure. |
+
+Quit the game before a manual backup or restore. The launcher keeps the **10 most recent verified automatic backups** and moves older verified automatic copies to Trash. Manual and pre-restore backups stay until you remove them. A verified copy means its files matched when checked. It does not guarantee that the game can load the save.
+
+Backups stay on your Mac in `~/.fernoarcade/outrun/Save Backups/`. The launcher does not upload your progress. Game settings and older standalone installations are separate. Keep your earlier backups and save `pc-settings.toml` separately before removing a build.
+
+To test restore and rotation with disposable data on macOS, run this from the repository root.
+
+```sh
+swiftc tools/macos/launcher/Saves.swift tests/save-manager/main.swift -o /tmp/outrun-save-test && /tmp/outrun-save-test
+```
+
 
 ## M1 test results
 
