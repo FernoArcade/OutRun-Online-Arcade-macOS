@@ -1,0 +1,25 @@
+OUTRUN ONLINE ARCADE    /    FERNOARCADE
+Apple Silicon launcher    •    1.1.0 Beta 1
+
+This unofficial launcher builds the game locally. No Xbox game files or compiled game are included. This beta is ad hoc signed and has not been notarized by Apple. Only open software from sources you trust.
+
+First launch
+1. Use macOS 26 or later on Apple Silicon. Install Xcode Command Line Tools (run xcode-select --install in Terminal) and Homebrew from https://brew.sh. The build uses Python 3 from the command line tools. Keep an internet connection available.
+2. Drag OutRun Launcher to Applications and open it.
+3. Choose either the extracted folder containing default.xex and the other unmodified files, or the original XBLA base package inside 58410968/000D0000. Use your own copy of revision 0.0.1.5. ZIP archives and a lone default.xex won't work.
+4. Setup verifies the files, installs any missing Homebrew formulae (llvm, cmake, ninja, molten-vk, vulkan-loader), downloads pinned source dependencies and compiles the game. Allow time and free disk space for the build. The game opens when ready.
+
+Next time, open OutRun Launcher again. Press Play. No need to select files or rebuild.
+
+Keep your local build private. In Finder, press Shift-Command-G and enter
+~/.fernoarcade/outrun/1.1.0-beta.1/
+The build log is build.log. Your private game is in out/mac-app/OutRun.app. Saves are inside its Contents/MacOS/userdata folder. Back up this folder and pc-settings.toml before removing the build. This beta has its own saves and does not migrate other installs.
+
+If setup fails, check Show Build Log and reopen the launcher to retry. Remove personal paths before sharing logs. The default preset uses 1x render scale, MetalFX Spatial, 1440p output, 4x filtering and 4x anti-aliasing at a 60 FPS target.
+
+Based on CaiusCodes' OutRun Online Arcade recompilation and naymapl's macOS port.
+https://github.com/FernoArcade/OutRun-Online-Arcade-macOS
+Licenses and source are inside the launcher under Contents/Resources.
+
+Clarissa artwork edition
+The launcher shows the coastal artwork on every return visit. Press Return to play or Escape to close. It adds the missing icon to earlier Beta 1 installs.

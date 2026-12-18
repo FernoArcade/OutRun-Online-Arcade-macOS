@@ -25,11 +25,8 @@ if [[ ! -e private/assets ]]; then
   if [[ -z "$package" ]]; then
     package="$(osascript -e 'POSIX path of (choose file with prompt "Choose your OutRun Online Arcade XBLA base package")')"
   fi
-  test -f "$package" || fail "Select the uncompressed Xbox package."
-  stage="$(mktemp -d "$G/private/import.XXXXXX")"
-  python3 tools/extract_stfs.py "$package" "$stage"
-  test -s "$stage/default.xex" || fail "The package is missing default.xex."
-  mv "$stage" private/assets
+  echo "== Checking game files"
+  python3 tools/macos/import_game.py "$package" "$G/private/assets"
 elif [[ -n "$package" ]]; then
   fail "Existing private/assets found. Run without an argument to reuse it."
 fi
@@ -52,11 +49,13 @@ apply_layer() {
   fi
 }
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 JOBS="${JOBS:-4}"
+echo "== Checking build tools"
 for dep in llvm cmake ninja molten-vk vulkan-loader; do
   if ! brew list --versions "$dep" >/dev/null 2>&1; then brew install "$dep"; fi
 done
 export LLVM="$(brew --prefix llvm)"
 test -x "$LLVM/bin/clang++"
+echo "== Preparing renderer and SDK"
 checkout_pin "$S" rexglue/rexglue-sdk 3eb9b511b4140d2769e27be63eae57d41bfa2afa
 mkdir -p "$W"
 if [ ! -f "$W/sdk-ready" ]; then
@@ -84,9 +83,12 @@ apply_layer "$S" sdk-macos-reserve
 bash tools/macos/build-sdk.sh
 "$S/out/mac-arm64/rexglue" codegen outrun_manifest.toml
 bash tools/macos/build-game.sh reconfigure
+echo "== Packaging your private app"
 mkdir -p "$DEST"
-COPY_ASSETS=1 bash tools/macos/make-app.sh "$DEST" "$(cd private/assets && pwd -P)"
-plutil -lint "$APP/Contents/Info.plist"
+stage="$(mktemp -d "$DEST/assembly.XXXXXX")"
+BIN="$stage/OutRun.app/Contents/MacOS"
+COPY_ASSETS=1 bash tools/macos/make-app.sh "$stage" "$(cd private/assets && pwd -P)"
+plutil -lint "$stage/OutRun.app/Contents/Info.plist"
 for f in outrun libMoltenVK.dylib libdxcompiler.dylib assets/default.xex; do test -s "$BIN/$f"; done
 for binary in "$BIN/outrun" "$BIN"/*.dylib; do
   lipo "$binary" -verify_arch arm64
@@ -94,4 +96,6 @@ done
 if ! codesign -v "$BIN/libdxcompiler.dylib" 2>/dev/null; then
   codesign --force --sign - "$BIN/libdxcompiler.dylib"
 fi
+mv "$stage/OutRun.app" "$APP"
+rmdir "$stage"
 echo "Open $APP in Finder. Keep this copy private."

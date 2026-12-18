@@ -1,12 +1,29 @@
 # OutRun Online Arcade for Apple Silicon
 
-Build a native Mac app from your own Xbox 360 copy of OutRun Online Arcade. This experimental fork adds a guided build, a startup fix and graphics defaults tested on an M1 MacBook Air.
+![Clarissa and a red convertible on the coast](tools/macos/launcher/Coast.png)
 
-**You need the original XBLA base package** for title ID `58410968`, revision `0.0.1.5`. The game, its assets and generated game code are excluded from this repository.
+**[Download Clarissa Edition v1.1.0-beta.1 for Mac](https://github.com/FernoArcade/OutRun-Online-Arcade-macOS/releases/tag/v1.1.0-beta.1)** · [Installation guide](tools/macos/launcher/Start%20Here.txt) · [Technical notes](docs/MACOS.md)
 
-## Build on your Mac
+This unofficial launcher builds OutRun Online Arcade locally from your Xbox 360 copy. The DMG contains the launcher and project source. You supply the game. This standalone launcher works independently of Recomp Launcher.
 
-Use an Apple Silicon Mac running macOS 26 or later with [Homebrew](https://brew.sh), Xcode Command Line Tools and Python 3. Run `xcode-select --install` if the command line tools are missing.
+## Install and play
+
+1. Use an Apple Silicon Mac with macOS 26 or later. Install [Homebrew](https://brew.sh) and Apple's Command Line Tools (`xcode-select --install` in Terminal). The first build needs internet access.
+2. Open the release DMG, drag **OutRun Launcher** to Applications, and open it. This beta is ad hoc signed and has no Apple notarization. macOS may block it.
+3. Select your original XBLA base package inside `58410968/000D0000` or the extracted folder containing `default.xex` and all accompanying files. Only the unmodified revision **0.0.1.5** is supported. ZIP files and a lone executable won't work.
+4. Allow setup to verify the game, install missing Homebrew packages (LLVM, CMake, Ninja, MoltenVK and the Vulkan loader), fetch dependencies and compile. The game opens when ready. On later launches, press **Play** or Return. Escape closes the launcher.
+
+Replacing the earlier Beta 1 launcher uses the same private build. Keep that build private. Back up `userdata` and `pc-settings.toml` inside `~/.fernoarcade/outrun/1.1.0-beta.1/out/mac-app/OutRun.app/Contents/MacOS/` before deleting anything. Setup writes `build.log` in the beta folder. Remove personal paths from logs before sharing.
+
+<img src="docs/clarissa-launcher.jpg" width="600" alt="Clarissa Edition launcher showing Play and Close">
+
+## M1 test results
+
+On one 16 GB M1 MacBook Air running macOS 26, setup took 7 minutes 23 seconds with developer tools already installed. Across 101 logged intervals (121,200 presentations, about 33 minutes 40 seconds), the game averaged about 60 FPS. Interval averages ranged from 59.8 to 60.1 FPS. The log recorded 21 long frame intervals and 130 dropped frames. These are single-machine results and include menu time. Reopening worked without rebuilding. Leaderboard persistence still needs independent verification.
+
+The default uses 1× render scale with MetalFX Spatial upscaling 1280 × 720 to 2560 × 1440, 4× texture filtering, 4× MSAA and a 60 FPS target. Rendering uses Plume and Vulkan through MoltenVK. Selecting 2× or 3× render scale with MetalFX switches the filter to Standard and displays a warning.
+
+## Build from source
 
 1. In Terminal, clone the fork and start the guided build.
 
@@ -32,15 +49,7 @@ Use an Apple Silicon Mac running macOS 26 or later with [Homebrew](https://brew.
 | Accelerate | Up |
 | Brake | Down or Space |
 
-Tested on a 16 GB M1 MacBook Air running macOS 26.7.3. The game launched, ran races and detected an Xbox Series X controller. The preset uses Plume through MoltenVK, 1440p, 2× MSAA and a 60 FPS target. Frame rates sometimes dipped into the mid-50s. New shader pipelines can cause brief pauses. For persistent slowdowns, try reducing anti-aliasing in the graphics settings.
-
-## Changes in this fork
-
-- Reserve the full guest memory range before mapping individual views so a fixed mapping cannot overwrite an existing Mac heap allocation.
-- Isolate SDK patch validation from the parent Git checkout and use macOS-compatible pipes in the update checker.
-- Enable the native renderer by default and automate the build from a local game package.
-
-The gameplay test used the individual build steps. The combined launcher still needs a complete trial on a clean Mac. See [macOS technical notes](docs/MACOS.md) for details.
+To package the launcher from a Git checkout, run `bash tools/macos/launcher/package.sh`. The DMG appears in `out/beta`. Only distribute the launcher DMG. The locally compiled game contains private data.
 
 Based on [CaiusCodes’ PC recompilation](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp) and [naymapl’s Apple Silicon port](https://github.com/CaiusCodes/Outrun-Online-Arcade-XBLA-PC-Recomp/pull/7). Fork maintained by FernoArcade.
 

@@ -147,6 +147,7 @@ void Preview(size_t index, uint32_t value) {
   } else if (index == 4) {
 #ifdef __APPLE__
     outrun::macfx::enabled.store(value == 3);
+    rex::cvar::SetFlagByName("outrun_metalfx", value == 3 ? "true" : "false");
 #endif
     rex::cvar::SetFlagByName("outrun_present_filter", std::to_string(value == 3 ? 0 : value));
     auto* target=window;
@@ -262,7 +263,10 @@ void InitializePrototype(rex::Runtime* value, rex::ui::Window* target) {
   initial[3] = unsigned(REXCVAR_GET(outrun_window_resolution));
   initial[4] = unsigned(std::clamp(std::stoi(rex::cvar::GetFlagByName("outrun_present_filter")),0,2));
 #ifdef __APPLE__
-  if (REXCVAR_GET(outrun_metalfx)) initial[4] = 3;
+  if (REXCVAR_GET(outrun_metalfx)) {
+    initial[4] = initial[1] == 0 ? 3 : 0;
+    if (initial[1] != 0) REXLOG_WARN("MetalFX requires 1x render scale. Showing Standard.");
+  }
 #endif
   initial[5] = unsigned(REXCVAR_GET(outrun_aspect_ratio));
   initial[6] = rex::cvar::GetFlagByName("gpu_native") == "false" ? 1 : 0;
@@ -507,6 +511,9 @@ REX_HOOK_RAW(sub_8223B648) {
       const bool restart = session.Changed(1) || session.Changed(5) || session.Changed(7);
       SettingsValues before{};
       for (size_t i = 0; i < before.size(); ++i) before[i] = session.Read(i);
+#ifdef __APPLE__
+      const bool switchedToStandard = session.ResolveMetalFXConflict();
+#endif
       if (!session.Accept(settingsPath, error)) {
         for (size_t i = 0; i < SettingsValues{}.size(); ++i) Preview(i, session.Read(i));
         REXLOG_ERROR("PC settings save failed; restored previous values: {}", error);
@@ -515,6 +522,15 @@ REX_HOOK_RAW(sub_8223B648) {
               "PC settings could not be saved. Previous PC settings have been restored.");
         });
       } else {
+#ifdef __APPLE__
+        if (switchedToStandard) {
+          Preview(4, 0);
+          window->app_context().CallInUIThread([] {
+            rex::ShowSimpleMessageBox(rex::SimpleMessageBoxType::Warning,
+                "MetalFX requires 1x Render Scale. Image Filter has been set to Standard.");
+          });
+        }
+#endif
         SettingsValues after{};
         for (size_t i = 0; i < after.size(); ++i) after[i] = session.Read(i);
         outrun::player_log::OnSettingsAccepted(before, after);

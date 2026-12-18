@@ -28,12 +28,7 @@ B="$ROOT/out/build/mac-arm64-release"
 [ -d "$ROOT/native/hud" ] && { rm -rf "${BIN:?}/hud"; cp -R "$ROOT/native/hud" "$BIN/hud"; }
 # App icon from tools/macos/icon.png (1024x1024).
 if [ -f "$ROOT/tools/macos/icon.png" ]; then
-  SET="$(mktemp -d)/OutRun.iconset"; mkdir -p "$SET"
-  for z in 16 32 128 256 512; do
-    sips -z $z $z "$ROOT/tools/macos/icon.png" --out "$SET/icon_${z}x${z}.png" >/dev/null
-    sips -z $((z*2)) $((z*2)) "$ROOT/tools/macos/icon.png" --out "$SET/icon_${z}x${z}@2x.png" >/dev/null
-  done
-  iconutil -c icns "$SET" -o "$APP/Contents/Resources/OutRun.icns"; rm -rf "$(dirname "$SET")"
+  bash "$ROOT/tools/macos/launcher/icons.sh" "$ROOT/tools/macos/icon.png" "$APP/Contents/Resources/OutRun.icns"
 fi
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>

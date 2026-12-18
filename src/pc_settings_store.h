@@ -57,6 +57,14 @@ class SettingsSession {
   void Stage(size_t row, unsigned value) {
     candidate_.at(row) = value;
   }
+#ifdef __APPLE__
+  // Check the complete selection, independent of the order of the menu rows.
+  bool ResolveMetalFXConflict() {
+    if (candidate_[4] != 3 || candidate_[1] == 0) return false;
+    candidate_[4] = 0;
+    return true;
+  }
+#endif
   bool Accept(const std::filesystem::path& path, std::string& error) {
     if (candidate_ == committed_) return true;
     const bool chosen = apiChosen_ || Changed(7);

@@ -111,6 +111,8 @@ struct Output {
 #ifdef __APPLE__
   bool spatial_size = false;
   int last_filter = -1;
+  unsigned fx_frames = 0;
+  double fx_total_ms = 0, fx_peak_ms = 0;
 #endif
   VkDeviceSize pixel_bytes = 0, slot_bytes = 0;
   VkBuffer buffer[kSlots] = {};
@@ -394,6 +396,16 @@ bool Setup(uint32_t w, uint32_t h) {
     return false;
   }
   for (uint32_t i = 0; i < 256; ++i) out.ramp[i] = (i * 1023 / 255) * 0x100401u;  // identity
+#ifdef __APPLE__
+  // Slot zero is unused until Setup returns. Pay first-use compilation before presentation.
+  if (out.spatial_size && macfx::enabled.load()) {
+    const auto start = std::chrono::steady_clock::now();
+    std::memset(out.mapped[0], 0, 1280 * 720 * 4);
+    const bool ok = macfx::upscale(out.mapped[0], 1280, 720);
+    REXKRNL_INFO("MetalFX warm-up {} in {:.2f} ms", ok ? "completed" : "failed",
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+  }
+#endif
   REXKRNL_INFO("ORNATIVE Vulkan output: {}x{} frames through system memory to the presenter ({})", w, h,
                out.coherent ? "coherent" : "flushed");
   return true;
@@ -447,7 +459,23 @@ bool Present(uint32_t k, const OutputSettings& input) {
   std::lock_guard<std::mutex> lock(g_slots_mutex);
 #ifdef __APPLE__
   const bool requested = macfx::enabled.load();
-  const bool scaled = requested && out.spatial_size && macfx::upscale(out.mapped[k],1280,720);
+  bool scaled = false;
+  if (requested && out.spatial_size) {
+    const auto start = std::chrono::steady_clock::now();
+    scaled = macfx::upscale(out.mapped[k], 1280, 720);
+    if (scaled) {
+      const double ms = std::chrono::duration<double, std::milli>(
+          std::chrono::steady_clock::now() - start).count();
+      out.fx_total_ms += ms;
+      out.fx_peak_ms = std::max(out.fx_peak_ms, ms);
+      if (++out.fx_frames == 1200) {
+        REXKRNL_INFO("MetalFX 1200 frames: {:.2f} ms average, {:.2f} ms peak including copies",
+                     out.fx_total_ms / out.fx_frames, out.fx_peak_ms);
+        out.fx_frames = 0;
+        out.fx_total_ms = out.fx_peak_ms = 0;
+      }
+    }
+  }
   const int state = scaled ? 1 : requested ? 2 : 0;
   if (state != out.last_filter) {
     if (scaled) REXKRNL_INFO("MetalFX Spatial active: 1280x720 -> 2560x1440");

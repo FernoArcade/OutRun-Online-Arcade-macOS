@@ -1,6 +1,8 @@
 # OutRun Online Arcade PC defaults (copied to outrun.toml on first start).
 outrun_runtime_shortcuts = false
-fullscreen = false
+fullscreen = true
+outrun_window_resolution = 2
+outrun_aspect_ratio = 0
 gpu_plugin = "xenos"
 gpu = "vulkan"
 vsync = true
@@ -39,7 +41,7 @@ pc_settings_prototype = true
 resolution_scale = 1
 show_fps = true
 gpu_native_texture_filtering = 2
-gpu_native_msaa = 2
+gpu_native_msaa = 4
 outrun_hud = 0
 outrun_present_filter = 0
 outrun_metalfx = true
